@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f6f1e6">
+  <title>Idaho Terrain Portal — independent party directory</title>
+  <meta name="description" content="Independent directory of Idaho Republican Party structure on a hypsometric map of Idaho. Not an official State or party website.">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#q">Skip to address search</a>
+  <p class="banner">Independent public directory. This is not an official website of the State of Idaho or the Idaho Republican Party.</p>
+
+  <header class="topbar">
+    <div class="brand">
+      <p class="kicker">GEO / ID</p>
+      <h1>Idaho Terrain Portal</h1>
+    </div>
+    <form id="search-form" class="search" role="search">
+      <label for="q">Address, city, or county</label>
+      <div class="search-row">
+        <input id="q" name="q" type="search" autocomplete="off" placeholder="Address, city, or county" spellcheck="false" enterkeyhint="search">
+        <button type="submit">Locate</button>
+      </div>
+    </form>
+    <p class="by">Hank Meninga · independent directory · <time datetime="2026-11-30">30 Nov 2026</time></p>
+  </header>
+
+  <div class="stage">
+    <div id="map" class="map" role="application" aria-label="Hypsometric relief map of Idaho"></div>
+
+    <div class="chrome" id="chrome" data-tab="contacts" data-sheet="peek">
+      <div class="sheet-toolbar">
+        <button type="button" class="sheet-handle" id="sheet-toggle" aria-expanded="false" aria-controls="chrome-panes" title="Expand or collapse the panel">
+          <span class="handle-bar" aria-hidden="true"></span>
+          <span class="visually-hidden">Expand or collapse the panel</span>
+        </button>
+        <div class="tabs" role="tablist" aria-label="Map tools">
+          <button type="button" role="tab" id="tab-layers" aria-controls="pane-layers" aria-selected="false" data-tab="layers">Layers</button>
+          <button type="button" role="tab" id="tab-contacts" aria-controls="pane-contacts" aria-selected="true" data-tab="contacts">Contacts</button>
+        </div>
+      </div>
+
+      <div class="chrome-panes" id="chrome-panes">
+        <aside class="dock left-dock" id="pane-layers" role="tabpanel" aria-labelledby="tab-layers" data-pane="layers">
+          <fieldset class="layers" id="layers">
+            <legend>Layers</legend>
+            <label><input type="checkbox" data-layer="counties" checked> Counties</label>
+            <label><input type="checkbox" data-layer="districts"> Legislative districts</label>
+            <label><input type="checkbox" data-layer="regions" checked> Regions</label>
+            <label><input type="checkbox" data-layer="hydro" checked> Rivers &amp; lakes</label>
+            <label><input type="checkbox" data-layer="labels" checked> Peaks &amp; ranges</label>
+          </fieldset>
+          <div class="samples" id="samples">
+            <p class="samples-label">Offline samples</p>
+            <button type="button" data-sample="capitol">State Capitol, Boise</button>
+            <button type="button" data-sample="caldwell">Caldwell</button>
+            <button type="button" data-sample="cda">Coeur d’Alene</button>
+            <button type="button" data-sample="idahofalls">Idaho Falls</button>
+            <button type="button" data-sample="twinfalls">Twin Falls</button>
+            <button type="button" data-sample="moscow">Moscow</button>
+            <button type="button" data-sample="pocatello">Pocatello</button>
+            <button type="button" data-sample="lewiston">Lewiston</button>
+          </div>
+        </aside>
+
+        <aside class="dock right-dock" id="pane-contacts" role="tabpanel" aria-labelledby="tab-contacts" data-pane="contacts">
+          <p id="search-status" class="status" role="status"></p>
+          <div id="panel" class="contacts">
+            <div class="place-head">
+              <h2>Your local party contacts</h2>
+              <p class="place-loc">Search an address or click a county to list region, county, and district officers and Republican legislators — each with a source and an as-of date. Unknown or vacant seats are labeled, never guessed.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-foot">
+    <p>Not an official State of Idaho or Idaho Republican Party website. Terrain: CGIAR-CSI SRTM v4.1 (NASA SRTM, public domain; Jarvis, Reuter, Nelson, Guevara, 2008). Boundaries: U.S. Census Bureau 2023. Hydrography: Natural Earth. Geocoder: U.S. Census Bureau, with Nominatim as a fallback; sample points stored 30 Nov 2026.</p>
+  </footer>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="data/data.js"></script>
+  <script src="data/geo.js"></script>
+  <script src="js/map-core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
