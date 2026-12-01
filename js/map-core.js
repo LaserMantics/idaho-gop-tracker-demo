@@ -237,7 +237,15 @@
     const city = IDGOP.cities.find((c) => nq === normalize(c.name) || nq === normalize(c.name + " idaho") || nq === normalize(c.name + " id"));
     if (city) {
       const info = countyByName(city.county);
-      return { kind: "city", label: city.name + ", Idaho", county: city.county, region_number: info && info.region_number, region: info && info.region };
+      return {
+        kind: "city",
+        label: city.name + ", Idaho" + (city.capital ? " (state capital)" : ""),
+        county: city.county,
+        region_number: info && info.region_number,
+        region: info && info.region,
+        lat: city.lat,
+        lon: city.lon,
+      };
     }
     // county
     const cty = IDGOP.counties.find((c) => nq === normalize(c.name) || nq === normalize(c.name + " county") || nq === normalize(c.name + " county idaho"));
@@ -355,6 +363,7 @@
   ];
 
   function init(opts) {
+    let refreshCities = function () {};
     const map = L.map(opts.mapEl, {
       zoomControl: false,
       minZoom: 5,
@@ -372,7 +381,7 @@
     L.control.zoom({ position: opts.zoomPosition || "topleft" }).addTo(map);
     L.control.scale({ imperial: true, metric: true, position: "bottomleft" }).addTo(map);
     map.attributionControl.setPrefix("");
-    map.attributionControl.addAttribution(opts.attribution || "Terrain: CGIAR-CSI SRTM v4.1 (NASA SRTM). Boundaries: U.S. Census Bureau 2023. Hydrography: Natural Earth. Geocoder: U.S. Census Bureau.");
+    map.attributionControl.addAttribution(opts.attribution || "Terrain: CGIAR-CSI SRTM v4.1 (NASA SRTM). Boundaries: U.S. Census Bureau 2023. Hydrography: Natural Earth. Geocoder: U.S. Census Bureau. Cities: U.S. Census Bureau Gazetteer 2026 and Vintage 2025 estimates.");
 
     L.imageOverlay(opts.terrainUrl, [SW, NE], { opacity: 1, interactive: false, zIndex: 1, className: "terrain-overlay" }).addTo(map);
 
@@ -420,6 +429,7 @@
       const newCenter = map.unproject(projected, zoom);
       if (typeof map.stop === "function") map.stop();
       map.setView(newCenter, zoom, { animate: false });
+      refreshCities();
     }
     function zoomClass() {
       const c = map.getContainer();
@@ -540,6 +550,102 @@
       }));
     });
 
+    const cityLayer = L.layerGroup();
+    const cityRecords = (IDGOP.cities || []).filter(function (c) { return c.lat != null && c.lon != null; });
+    const STAR_SVG = '<svg class="city-star" viewBox="0 0 12 12" aria-hidden="true"><polygon points="6,0.6 7.5,4.4 11.6,4.6 8.5,7.3 9.4,11.3 6,9.2 2.6,11.3 3.5,7.3 0.4,4.6 4.5,4.4"/></svg>';
+    const cityMarkers = cityRecords.map(function (city) {
+      const isCapital = !!city.capital;
+      const cls = "city-label city-tier-" + (city.tier || 4) + (isCapital ? " is-capital" : "");
+      const mark = isCapital ? STAR_SVG : '<i class="city-dot" aria-hidden="true"></i>';
+      const marker = L.marker([city.lat, city.lon], {
+        interactive: true,
+        keyboard: true,
+        zIndexOffset: isCapital ? 800 : 400 - (city.tier || 4) * 20,
+        icon: L.divIcon({
+          className: cls,
+          html: '<button type="button" class="city-btn" aria-label="' + city.name + (isCapital ? ", Idaho state capital" : "") + '">' + mark + '<span class="city-name">' + city.name + "</span></button>",
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
+        }),
+      });
+      marker.city = city;
+      marker.on("click", function () {
+        selectPlace({
+          kind: "city",
+          label: city.name + ", Idaho" + (isCapital ? " (state capital)" : ""),
+          county: city.county,
+          lat: city.lat,
+          lon: city.lon,
+        });
+      });
+      cityLayer.addLayer(marker);
+      return marker;
+    });
+
+    function updateCityVisibility() {
+      if (!state || !state.layers || !state.layers.cities) return;
+      const zoom = map.getZoom();
+      const placed = [];
+      const swPt = map.latLngToLayerPoint(IDAHO_SW);
+      const nePt = map.latLngToLayerPoint(IDAHO_NE);
+      const minX = Math.min(swPt.x, nePt.x) + 8;
+      const maxX = Math.max(swPt.x, nePt.x) - 8;
+      const minY = Math.min(swPt.y, nePt.y) + 8;
+      const maxY = Math.max(swPt.y, nePt.y) - 8;
+      const ordered = cityMarkers.slice().sort(function (a, b) {
+        const ac = a.city.capital ? 1 : 0, bc = b.city.capital ? 1 : 0;
+        if (ac !== bc) return bc - ac;
+        return (b.city.pop || 0) - (a.city.pop || 0);
+      });
+      function labelBox(pt, city, side) {
+        const em = city.capital || city.tier === 1 ? 8.2 : city.tier === 2 ? 7.2 : 6.4;
+        const w = Math.max(36, city.name.length * em + 22);
+        const h = city.tier === 1 || city.capital ? 22 : 18;
+        if (side === "left") return { x0: pt.x - w - 6, y0: pt.y - h / 2, x1: pt.x - 2, y1: pt.y + h / 2, side: side };
+        if (side === "above") return { x0: pt.x - w / 2, y0: pt.y - h - 8, x1: pt.x + w / 2, y1: pt.y - 2, side: side };
+        if (side === "below") return { x0: pt.x - w / 2, y0: pt.y + 2, x1: pt.x + w / 2, y1: pt.y + h + 8, side: side };
+        return { x0: pt.x + 2, y0: pt.y - h / 2, x1: pt.x + w + 6, y1: pt.y + h / 2, side: "right" };
+      }
+      function overlaps(a, b) {
+        return a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+      }
+      function inIdaho(b) {
+        return b.x0 >= minX && b.x1 <= maxX && b.y0 >= minY && b.y1 <= maxY;
+      }
+      ordered.forEach(function (marker) {
+        const city = marker.city;
+        const minZ = city.minZoom != null ? city.minZoom : 8;
+        let show = zoom + 0.05 >= minZ;
+        let side = "right";
+        let box = null;
+        if (show) {
+          const pt = map.latLngToLayerPoint([city.lat, city.lon]);
+          const cands = ["right", "left", "above", "below"].map(function (s) { return labelBox(pt, city, s); });
+          const open = cands.filter(function (b) {
+            return !placed.some(function (p) { return overlaps(b, p.box); });
+          });
+          const inside = open.filter(inIdaho);
+          box = inside[0] || open[0] || null;
+          if (!box) show = false;
+          else {
+            side = box.side;
+            placed.push({ box: box, city: city });
+          }
+        }
+        const el = marker.getElement() || marker._icon;
+        if (el) {
+          el.classList.toggle("is-left", show && side === "left");
+          el.classList.toggle("is-above", show && side === "above");
+          el.classList.toggle("is-below", show && side === "below");
+          el.classList.toggle("is-hidden", !show);
+          el.style.display = show ? "" : "none";
+          el.style.pointerEvents = show ? "auto" : "none";
+        }
+        marker.setOpacity(show ? 1 : 0);
+      });
+    }
+        refreshCities = updateCityVisibility;
+
     if (opts.neighborLabels) {
       NEIGHBORS.forEach((n) => {
         L.marker([n.lat, n.lon], {
@@ -550,7 +656,7 @@
     }
 
     const state = {
-      layers: { counties: true, districts: false, regions: true, labels: true, hydro: true },
+      layers: { counties: true, districts: false, regions: true, labels: true, hydro: true, cities: true },
       selectedLayer: null,
       pin: null,
     };
@@ -562,9 +668,12 @@
       add(state.layers.counties, countyLayer);
       add(state.layers.districts, districtLayer);
       add(state.layers.labels, peakLayer);
+      add(state.layers.cities, cityLayer);
       if (hydroLayer.bringToFront) hydroLayer.bringToBack();
+      if (state.layers.cities) updateCityVisibility();
     }
     applyLayers();
+    map.on("zoomend moveend", function () { updateCityVisibility(); });
 
     function clearSelected() {
       if (state.selectedLayer) {
@@ -730,7 +839,7 @@
 
     return {
       map, selectPlace, runSearch, refit, state, locatePoint, renderPanel,
-      layers: { countyLayer, districtLayer, regionLayer, hydroLayer, peakLayer },
+      layers: { countyLayer, districtLayer, regionLayer, hydroLayer, peakLayer, cityLayer },
     };
   }
 

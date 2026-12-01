@@ -145,6 +145,16 @@ def build_counties(regions: list[dict], people: list[dict], overlaps: dict) -> l
     return out
 
 
+
+def load_cities(static):
+    atlas_path = HERE / "cities-atlas.json"
+    if atlas_path.exists():
+        atlas = json.loads(atlas_path.read_text())
+        cities = atlas.get("cities") or []
+        meta = atlas.get("source") or {}
+        return cities, meta
+    return static.get("cities") or [], {}
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Compile Idaho GOP org CSVs into demo data.js")
     ap.add_argument("--org", type=Path, default=DEFAULT_ORG)
@@ -152,6 +162,7 @@ def main() -> None:
     args = ap.parse_args()
 
     static = json.loads(STATIC_PATH.read_text())
+    cities, cities_source = load_cities(static)
     regions = load_regions(args.org / "regions.csv")
     county_to_region = {c: r["number"] for r in regions for c in r["counties"]}
     people = compile_people(args.org / "people.csv", county_to_region)
@@ -168,6 +179,7 @@ def main() -> None:
             "boundaries": "U.S. Census Bureau 2023 cartographic boundary files (counties 20m, Idaho sldl 500k, public domain).",
             "geocoder": "U.S. Census Bureau Geocoder (no API key), with Nominatim as a live fallback. Offline samples stored 2026-11-30.",
             "disclaimer": "Independent public directory. Not an official website of the State of Idaho or the Idaho Republican Party.",
+            "cities": cities_source,
         },
         "bounds": static["bounds"],
         "regions": regions,
@@ -175,7 +187,7 @@ def main() -> None:
         "districts": static["districts"],
         "people": people,
         "samples": static["samples"],
-        "cities": static["cities"],
+        "cities": cities,
         "peaks": static["peaks"],
         "ranges": static["ranges"],
         "hydroLabels": static["hydroLabels"],

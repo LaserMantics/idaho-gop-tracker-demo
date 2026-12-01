@@ -92,7 +92,7 @@
       hydroRiver: { color: "#7eb0c4", weight: 1.15, opacity: 0.8 },
       hydroLake: { color: "#7eb0c4", weight: 0.6, fillColor: "#16323c", fillOpacity: 0.5 },
     },
-    attribution: "Terrain: CGIAR-CSI SRTM v4.1 (NASA SRTM). Boundaries: U.S. Census Bureau 2023. Hydrography: Natural Earth. Geocoder: U.S. Census Bureau / Nominatim.",
+    attribution: "Terrain: CGIAR-CSI SRTM v4.1 (NASA SRTM). Boundaries: U.S. Census Bureau 2023. Cities: Census 2026 Gazetteer &amp; Vintage 2025 estimates. Hydrography: Natural Earth. Geocoder: U.S. Census Bureau / Nominatim.",
     onSelect: function () {
       setTab("contacts");
       if (isMobileChrome()) setSheet("expanded");
